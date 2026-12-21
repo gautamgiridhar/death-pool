@@ -1,9 +1,9 @@
-// Offline engine: once the app is opened, everything is kept on the phone.
-const CACHE = 'poker-banks-v2';
+// Offline engine: uses the latest version when online, the saved copy when offline.
+const CACHE = 'poker-banks-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -14,13 +14,14 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const fromCache = () => caches.match(e.request, { ignoreSearch: true });
+  const fromNet = fetch(e.request, { cache: 'no-cache' }).then(res => {
+    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  });
+  // Network first (3 s), saved copy if offline or slow.
+  const timeout = new Promise(resolve => setTimeout(resolve, 3000));
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(hit => {
-      const net = fetch(e.request).then(res => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
+    Promise.race([fromNet.catch(() => null), timeout]).then(res => res || fromCache().then(hit => hit || fromNet))
   );
 });
