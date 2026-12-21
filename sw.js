@@ -1,5 +1,5 @@
 // Offline engine: once the app is opened, everything is kept on the phone.
-const CACHE = 'poker-banks-v1';
+const CACHE = 'poker-banks-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

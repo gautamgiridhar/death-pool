@@ -53,6 +53,7 @@ button.small{padding:7px 10px;font-size:13px}
 .pl .em{font-size:30px;text-align:center}
 .pl .who b{display:block}
 .pl .bankctl{display:flex;align-items:center;gap:6px}
+.addn{width:46px;padding:8px 4px;text-align:center;font-size:16px;border-radius:10px}
 .pl .count{min-width:34px;text-align:center;font-size:22px;font-weight:800;color:var(--gold)}
 .pl .cash{grid-column:2/4}
 .plus{background:linear-gradient(180deg,#ff7070,#d93b3b);border:none;box-shadow:0 3px 0 #8f1f1f}
@@ -168,6 +169,12 @@ const REBUY_BIG = [
   '{c} banks for {n}. Legends say he\'s still "about to turn it around".',
   'Bank #{c}. {n} has been promoted to Chief Sponsor of the Night. 🎗️'
 ];
+const BULK = [
+  '{n} just bought {a} banks in one go. Bulk discount: not available. Now on {c}.',
+  'Wholesale pricing for {n}: {a} banks at once. Total now {c}.',
+  '{a} banks for {n}! Planning ahead. Respect. ({c} total)',
+  '{n} added {a} banks. That\'s not a rebuy, that\'s an investment portfolio. ({c} total)'
+];
 const UNDO = ['Bank removed. We\'ll pretend that never happened. 🙈', 'Undo! Even the app wants to unsee that.', 'Bank refunded. Accountant had too much whisky.'];
 const START = ['Shuffle up and deal! 🃏', 'Game on. May the odds be ever in Gautam\'s favour.', 'Let the donations begin! 💸', 'Phones down, chips up!'];
 const LONELY = ['Poker alone is called solitaire, bro. Pick at least 2. 🙃', 'One player? That\'s not poker, that\'s therapy.'];
@@ -224,10 +231,11 @@ function newForm(){
 }
 const liveGame = () => db.games.filter(g => g.status === 'live').sort((a,b) => b.createdAt - a.createdAt)[0];
 
-function render(){
+function render(top){
+  const keepY = window.scrollY;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const app = $('#app');
-  if (ui.view) { app.innerHTML = renderResult(db.games.find(g => g.id === ui.view)); return; }
+  if (ui.view) { app.innerHTML = renderResult(db.games.find(g => g.id === ui.view)); window.scrollTo(0, top ? 0 : keepY); return; }
   if (ui.tab === 'tonight') {
     const g = liveGame();
     if (g && !ui.newGame) app.innerHTML = renderLive(g);
@@ -236,7 +244,7 @@ function render(){
   if (ui.tab === 'history') app.innerHTML = renderHistory();
   if (ui.tab === 'board') app.innerHTML = renderBoard();
   if (ui.tab === 'gang') app.innerHTML = renderGang();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, top ? 0 : keepY);
 }
 
 /* ---------- Screens ---------- */
@@ -280,6 +288,7 @@ function renderLive(g){
       <div class="bankctl">
         <button class="small" data-act="minus" data-id="${x.pid}" aria-label="remove bank">−</button>
         <span class="count">${x.banks}</span>
+        <input class="addn" type="number" inputmode="numeric" min="1" max="99" placeholder="1" aria-label="Banks to add for ${esc(who(g, x.pid).name)}" data-add="${x.pid}">
         <button class="small plus" data-act="plus" data-id="${x.pid}">+ Bank</button>
       </div>
       <div class="cash"><input type="number" inputmode="numeric" placeholder="Chips at the end (₹)" data-cash="${x.pid}" value="${g.cashout[x.pid] ?? ''}"></div>
@@ -419,9 +428,9 @@ const actions = {
   toggle(b){ const s = ui.form.sel, id = b.dataset.id; s.has(id) ? s.delete(id) : s.add(id); render(); },
   selall(){ db.players.forEach(p => ui.form.sel.add(p.id)); render(); toast('Full house! Nobody had a "family function" tonight. 🎉'); },
   selnone(){ ui.form.sel.clear(); render(); },
-  goGang(){ ui.tab = 'gang'; render(); },
-  backLive(){ ui.newGame = false; render(); },
-  newAnyway(){ ui.newGame = true; ui.form = newForm(); render(); },
+  goGang(){ ui.tab = 'gang'; render(true); },
+  backLive(){ ui.newGame = false; render(true); },
+  newAnyway(){ ui.newGame = true; ui.form = newForm(); render(true); },
   start(){
     const f = ui.form, bank = Math.round(+f.bank);
     const ids = db.players.map(p => p.id).filter(id => f.sel.has(id));
@@ -431,14 +440,18 @@ const actions = {
     const names = {}; ids.forEach(id => { const p = playerById(id); names[id] = {name: p.name, emoji: p.emoji}; });
     const g = { id: uid(), date: f.date, bank, players: ids, names, banks: {}, cashout: {}, status: 'live', createdAt: Date.now() };
     ids.forEach(id => g.banks[id] = 1);
-    db.games.push(g); save(); ui.newGame = false; ui.form = null; render();
+    db.games.push(g); save(); ui.newGame = false; ui.form = null; render(true);
     toast(pick(START)); rain(['🃏','♠️','♥️','♦️','♣️']);
   },
   plus(b){
-    const g = liveGame(), id = b.dataset.id; g.banks[id] = (g.banks[id] || 0) + 1; save(); render(); buzz(40);
+    const g = liveGame(), id = b.dataset.id, box = document.querySelector(`[data-add="${id}"]`);
+    const raw = box && box.value.trim();
+    const add = raw ? Math.floor(Number(raw)) : 1;
+    if (!(add >= 1) || add > 99) { if (box) box.value = ''; return toast('Type how many banks to add (1 to 99). Even he isn\'t that unlucky.'); }
+    g.banks[id] = (g.banks[id] || 0) + add; save(); render(); buzz(40);
     const c = g.banks[id], n = who(g, id).name;
-    toast((c >= 4 ? pick(REBUY_BIG) : pick(REBUY)).replace(/\{n\}/g, n).replace(/\{c\}/g, c));
-    if (c >= 5) rain(['💸','🏧','😭','💸']);
+    if (add > 1) toast(pick(BULK).replace(/\{n\}/g, n).replace(/\{a\}/g, add).replace(/\{c\}/g, c));
+    else toast((c >= 4 ? pick(REBUY_BIG) : pick(REBUY)).replace(/\{n\}/g, n).replace(/\{c\}/g, c));
   },
   minus(b){
     const g = liveGame(), id = b.dataset.id;
@@ -457,23 +470,23 @@ const actions = {
     const pot = L.reduce((s,x) => s + x.inv, 0), counted = L.reduce((s,x) => s + x.cash, 0);
     if (Math.abs(pot - counted) >= 0.5 && !confirm(`Chips are off by ${rs(pot - counted)} (pot ${rs(pot)}, counted ${rs(counted)}).\n\nSomeone's pockets are heavier. Settle anyway?`)) return;
     g.status = 'settled'; g.settledAt = Date.now(); save();
-    ui.view = g.id; render(); rain(); buzz([60, 40, 60]);
+    ui.view = g.id; render(true); rain(); buzz([60, 40, 60]);
     toast('Game settled! Pay up, no EMIs allowed. 💳');
   },
   abandon(){
     if (!confirm('Abandon this game? It will vanish like Rayo\'s chip stack.')) return;
-    const g = liveGame(); db.games = db.games.filter(x => x.id !== g.id); save(); ui.form = null; render(); toast('Game abandoned. We were never here. 🕶️');
+    const g = liveGame(); db.games = db.games.filter(x => x.id !== g.id); save(); ui.form = null; render(true); toast('Game abandoned. We were never here. 🕶️');
   },
-  open(b){ const g = game(b.dataset.id); if (g.status === 'live') { ui.tab = 'tonight'; ui.newGame = false; } else ui.view = g.id; render(); },
-  back(){ ui.view = null; render(); },
+  open(b){ const g = game(b.dataset.id); if (g.status === 'live') { ui.tab = 'tonight'; ui.newGame = false; } else ui.view = g.id; render(true); },
+  back(){ ui.view = null; render(true); },
   reopen(b){
     db.games.forEach(g => { if (g.status === 'live') { g.status = 'settled'; g.settledAt = g.settledAt || Date.now(); } });
-    const g = game(b.dataset.id); g.status = 'live'; save(); ui.view = null; ui.tab = 'tonight'; ui.newGame = false; render();
+    const g = game(b.dataset.id); g.status = 'live'; save(); ui.view = null; ui.tab = 'tonight'; ui.newGame = false; render(true);
     toast('Game reopened. The recount begins. 🔍');
   },
   del(b){
     if (!confirm('Erase this game forever? No take-backs.')) return;
-    db.games = db.games.filter(g => g.id !== b.dataset.id); save(); ui.view = null; render(); toast('Evidence destroyed. 🔥');
+    db.games = db.games.filter(g => g.id !== b.dataset.id); save(); ui.view = null; render(true); toast('Evidence destroyed. 🔥');
   },
   share(b){
     const g = game(b.dataset.id), L = nets(g).sort((a,b) => b.net - a.net);
@@ -525,7 +538,7 @@ const actions = {
 /* ---------- Wiring ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]');
-  if (t) { ui.tab = t.dataset.tab; ui.view = null; ui.editing = null; render(); return; }
+  if (t) { ui.tab = t.dataset.tab; ui.view = null; ui.editing = null; render(true); return; }
   const b = e.target.closest('[data-act]');
   if (b && actions[b.dataset.act]) actions[b.dataset.act](b);
 });
@@ -538,6 +551,9 @@ document.addEventListener('input', e => {
     if (el.value === '') delete g.cashout[el.dataset.cash]; else g.cashout[el.dataset.cash] = Math.max(0, Number(el.value));
     save(); const t = $('#tally'); if (t) t.innerHTML = tallyHTML(g);
   }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.add) { e.preventDefault(); actions.plus({dataset: {id: e.target.dataset.add}}); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'fDate') render(); if (e.target.id === 'fBank') render(); });
 $('#importFile').addEventListener('change', e => {
