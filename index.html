@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Banks &amp; Bad Decisions</title>
+<style>
+:root{--felt:#0b3d2e;--felt2:#0f5a43;--card:rgba(0,0,0,.32);--line:rgba(255,255,255,.12);--gold:#ffd34d;--red:#ff5c5c;--green:#5cf29a;--text:#f3f7f2;--muted:#a9c4b8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--felt)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 120% 600px at top,var(--felt2),var(--felt)) no-repeat var(--felt);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:calc(14px + env(safe-area-inset-top)) 16px 6px;display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:50%}
+header h1{font-size:19px;margin:0;line-height:1.1}
+header p{margin:2px 0 0;font-size:12px;color:var(--muted);font-style:italic}
+#installBtn{margin-left:auto;display:none}
+main{padding:8px 14px 110px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;backdrop-filter:blur(4px)}
+h2{margin:0 0 10px;font-size:18px}
+h3{margin:16px 0 8px;font-size:15px;color:var(--gold)}
+label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}
+small,.muted{color:var(--muted);font-size:12px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:12px}
+input[type=date]{color-scheme:dark}
+button{font:inherit;font-size:15px;font-weight:600;color:var(--text);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer}
+button:active{transform:scale(.96)}
+button.primary{background:linear-gradient(180deg,#ffdd66,#f0b400);color:#2b1d00;border:none;width:100%;padding:15px;font-size:17px;margin-top:16px;box-shadow:0 4px 0 #a87d00}
+button.danger{background:rgba(255,92,92,.15);border-color:rgba(255,92,92,.5);color:#ffb3b3}
+button.small{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row>.fit{flex:0 0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{flex:1;min-width:64px}
+.chips button.on{background:var(--gold);color:#2b1d00}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:14px;border:2px solid var(--line);background:rgba(255,255,255,.05);position:relative}
+.tile .em{font-size:30px}
+.tile .nm{font-size:14px}
+.tile .nk{font-size:11px;color:var(--muted);min-height:13px}
+.tile.on{border-color:var(--gold);background:rgba(255,211,77,.15)}
+.tile.on::after{content:"✓";position:absolute;top:4px;right:8px;color:var(--gold);font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 4px}
+.stat b{display:block;font-size:20px;color:var(--gold)}
+.stat span{font-size:11px;color:var(--muted)}
+.pl{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.pl:first-child{border-top:none}
+.pl .em{font-size:30px;text-align:center}
+.pl .who b{display:block}
+.pl .bankctl{display:flex;align-items:center;gap:6px}
+.pl .count{min-width:34px;text-align:center;font-size:22px;font-weight:800;color:var(--gold)}
+.pl .cash{grid-column:2/4}
+.plus{background:linear-gradient(180deg,#ff7070,#d93b3b);border:none;box-shadow:0 3px 0 #8f1f1f}
+.tally{padding:10px 12px;border-radius:12px;font-size:14px;margin-top:10px;background:rgba(255,255,255,.06)}
+.tally.bad{background:rgba(255,92,92,.15);color:#ffc9c9}
+.tally.good{background:rgba(92,242,154,.12);color:#bfffd8}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+.pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+.award{display:flex;gap:10px;align-items:center;padding:8px 0}
+.award .big{font-size:28px}
+.pay{display:flex;justify-content:space-between;padding:9px 12px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.06)}
+.hist{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;margin:10px 0;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.live{color:#ff7a7a;font-weight:800;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.4}}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(5,30,22,.95);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:none;background:none;border-radius:0;padding:10px 2px 12px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button i{font-style:normal;font-size:22px}
+nav button.on{color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.3s;background:#1d1d1d;border:1px solid var(--gold);color:#fff;padding:12px 16px;border-radius:14px;width:min(92vw,460px);text-align:center;font-size:15px;z-index:20;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.fx{position:fixed;top:-40px;font-size:28px;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.empty .em{font-size:54px}
+.rank{width:26px;color:var(--muted)}
+hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <div><h1>Banks &amp; Bad Decisions</h1><p id="tagline"></p></div>
+  <button id="installBtn" class="small">📲 Install</button>
+</header>
+<main id="app"></main>
+<nav id="tabs">
+  <button data-tab="tonight"><i>🃏</i>Tonight</button>
+  <button data-tab="history"><i>📜</i>Crime Log</button>
+  <button data-tab="board"><i>🏆</i>Leaderboard</button>
+  <button data-tab="gang"><i>🕴️</i>The Gang</button>
+</nav>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<script>
+'use strict';
+/* ---------- Data (lives on this phone only) ---------- */
+const KEY = 'poker-banks.v1';
+const SEED = [
+  ['gautam','Gautam','The Boss','🎩'], ['rayo','Rayo','','🦒'], ['yazad','Yazad','','🐯'],
+  ['pappy','Pappy','','🐻'], ['dorai','Dorai','','🦊'], ['puran','Puran','','🐼']
+];
+const EMOJIS = ['🎩','🦒','🐯','🐻','🦊','🐼','🦁','🐺','🐸','🐵','🦉','🐙','🦈','🐊','🐧','🤠','😎','🧔','👻','🤡','🥷','🧙','🐐','🦄'];
+
+function fresh(){ return { players: SEED.map(([id,name,nick,emoji]) => ({id,name,nick,emoji})), games: [] }; }
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.players) && Array.isArray(d.games)) return d; } catch(e){}
+  return fresh();
+}
+let db = load();
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ toast('Phone refused to save. Even your phone has given up on this group.'); }
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs = n => '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + rs(n);
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || uid();
+function todayIST(){ return new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Kolkata'}).format(new Date()); }
+function niceDate(d){
+  const [y,m,dd] = d.split('-').map(Number);
+  return new Date(Date.UTC(y, m-1, dd)).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+}
+const playerById = id => db.players.find(p => p.id === id);
+const who = (g, pid) => (g.names && g.names[pid]) || playerById(pid) || {name:'Mystery Guest', emoji:'👻'};
+function buzz(ms){ try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} }
+
+/* ---------- Comedy department ---------- */
+const TAGLINES = [
+  'Official ledger of the gang. No appeals.',
+  'Where friendships go to get audited.',
+  'Tracking your losses so your wife doesn\'t have to.',
+  'Powered by bad beats and worse calls.',
+  'Est. the night someone said "last hand, promise."',
+  'Fully offline. Like your poker skills.',
+  'Gambling responsibly since never.'
+];
+const REBUY = [
+  '{n} takes another bank. The economy thanks you. 🙏',
+  '{n} has entered the "just one more" phase.',
+  'Breaking: {n} is personally funding tonight\'s dinner. 🍕',
+  '{n}: "I was getting unlucky." Sure, boss.',
+  'RBI is now monitoring {n}\'s liquidity. 🏦',
+  'Ek aur bank for {n}! Ghar pe mat batana. 🤫',
+  '{n} isn\'t losing, {n} is investing in friendships.',
+  '{n} reloads. The ATM is open 24×7. 🏧',
+  'Dear diary, {n} bought in again.',
+  '{n} believes in second chances. And third. And fourth.',
+  'Somewhere, a calculator is crying for {n}. 🧮'
+];
+const REBUY_BIG = [
+  '{c} banks. At this point {n} IS the bank. 🏛️',
+  '{n} on bank #{c}. Someone check if he\'s okay. 🚑',
+  '{c} banks for {n}. Legends say he\'s still "about to turn it around".',
+  'Bank #{c}. {n} has been promoted to Chief Sponsor of the Night. 🎗️'
+];
+const UNDO = ['Bank removed. We\'ll pretend that never happened. 🙈', 'Undo! Even the app wants to unsee that.', 'Bank refunded. Accountant had too much whisky.'];
+const START = ['Shuffle up and deal! 🃏', 'Game on. May the odds be ever in Gautam\'s favour.', 'Let the donations begin! 💸', 'Phones down, chips up!'];
+const LONELY = ['Poker alone is called solitaire, bro. Pick at least 2. 🙃', 'One player? That\'s not poker, that\'s therapy.'];
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function rain(items = ['💸','🃏','♠️','♥️','♦️','♣️','🪙','🤑']){
+  for (let i = 0; i < 36; i++){
+    const s = document.createElement('span'); s.className = 'fx'; s.textContent = pick(items);
+    s.style.left = Math.random() * 100 + 'vw'; s.style.animationDuration = (1.8 + Math.random() * 1.8) + 's';
+    s.style.animationDelay = Math.random() * .6 + 's';
+    document.body.appendChild(s); setTimeout(() => s.remove(), 4500);
+  }
+}
+
+/* ---------- Game maths ---------- */
+function nets(g){
+  return g.players.map(pid => {
+    const banks = g.banks[pid] || 0, cash = Number(g.cashout[pid]) || 0;
+    return { pid, banks, cash, inv: banks * g.bank, net: cash - banks * g.bank };
+  });
+}
+function settlements(list){
+  const cr = list.filter(x => x.net > 0).map(x => ({pid:x.pid, amt:x.net})).sort((a,b) => b.amt - a.amt);
+  const dr = list.filter(x => x.net < 0).map(x => ({pid:x.pid, amt:-x.net})).sort((a,b) => b.amt - a.amt);
+  const out = []; let i = 0, j = 0;
+  while (i < dr.length && j < cr.length){
+    const a = Math.min(dr[i].amt, cr[j].amt);
+    if (a > 0.5) out.push({from: dr[i].pid, to: cr[j].pid, amt: a});
+    dr[i].amt -= a; cr[j].amt -= a;
+    if (dr[i].amt < 0.5) i++; if (cr[j].amt < 0.5) j++;
+  }
+  return out;
+}
+function awards(g){
+  const L = nets(g), out = [];
+  if (!L.length) return out;
+  const top = [...L].sort((a,b) => b.net - a.net)[0], low = [...L].sort((a,b) => a.net - b.net)[0];
+  const atm = [...L].sort((a,b) => b.banks - a.banks)[0];
+  if (top.net > 0) out.push(['🦈','Shark of the Night', top.pid, 'Took everyone\'s money and their dignity.']);
+  if (low.net < 0) out.push(['🐟','Chief Donor', low.pid, 'Generosity like this deserves a Padma Shri.']);
+  if (atm.banks > 1) out.push(['🏧','Human ATM', atm.pid, atm.banks + ' banks. Swiped more than a credit card.']);
+  L.filter(x => x.net === 0).forEach(x => out.push(['🇨🇭','Mr. Switzerland', x.pid, 'Played all night, changed nothing. Zen master.']));
+  return out;
+}
+
+/* ---------- UI state ---------- */
+const ui = { tab: 'tonight', view: null, newGame: false, form: null };
+function newForm(){
+  const last = [...db.games].sort((a,b) => b.createdAt - a.createdAt)[0];
+  return { date: todayIST(), bank: last ? last.bank : 200, sel: new Set(last ? last.players.filter(playerById) : []) };
+}
+const liveGame = () => db.games.filter(g => g.status === 'live').sort((a,b) => b.createdAt - a.createdAt)[0];
+
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  const app = $('#app');
+  if (ui.view) { app.innerHTML = renderResult(db.games.find(g => g.id === ui.view)); return; }
+  if (ui.tab === 'tonight') {
+    const g = liveGame();
+    if (g && !ui.newGame) app.innerHTML = renderLive(g);
+    else { if (!ui.form) ui.form = newForm(); app.innerHTML = renderForm(); }
+  }
+  if (ui.tab === 'history') app.innerHTML = renderHistory();
+  if (ui.tab === 'board') app.innerHTML = renderBoard();
+  if (ui.tab === 'gang') app.innerHTML = renderGang();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Screens ---------- */
+function renderForm(){
+  const f = ui.form, today = todayIST();
+  const tiles = db.players.map(p => `
+    <button class="tile ${f.sel.has(p.id) ? 'on' : ''}" data-act="toggle" data-id="${p.id}">
+      <span class="em">${esc(p.emoji)}</span><span class="nm">${esc(p.name)}</span><span class="nk">${esc(p.nick || '')}</span>
+    </button>`).join('');
+  return `<section class="card">
+    <h2>🃏 New Game</h2>
+    <label>📅 When is the crime happening?</label>
+    <div class="row"><input type="date" id="fDate" value="${f.date}" max="${today}">
+      <button class="fit small" data-act="today">Today</button></div>
+    <small>${f.date === today ? '✅ Set to today in IST. The only thing at this table that\'s accurate.' : '⏪ Backdating a game? Very CA-like of you.'}</small>
+
+    <label>💰 Bank value tonight (₹ per bank)</label>
+    <input type="number" inputmode="numeric" id="fBank" value="${f.bank}" min="1">
+    <div class="chips">${[100,200,500,1000].map(v => `<button class="${+f.bank === v ? 'on' : ''}" data-act="bankq" data-v="${v}">₹${v}</button>`).join('')}</div>
+    <small>${+f.bank >= 1000 ? '🔥 High roller night. Hide the car keys.' : +f.bank <= 100 ? '🐣 Training wheels mode.' : 'Respectable. Your bank manager approves.'}</small>
+
+    <label>🎭 Who's donating tonight? <span class="muted">(${f.sel.size} selected)</span></label>
+    <div class="grid">${tiles}</div>
+    <div class="row" style="margin-top:8px">
+      <button class="small" data-act="selall">Full house 🏠</button>
+      <button class="small" data-act="selnone">Clear</button>
+      <button class="small" data-act="goGang">+ New friend</button>
+    </div>
+    <button class="primary" data-act="start">Shuffle up &amp; deal 🚀</button>
+    ${liveGame() ? '<button style="width:100%;margin-top:10px" data-act="backLive">↩ Back to the live game</button>' : ''}
+  </section>`;
+}
+
+function renderLive(g){
+  const L = nets(g);
+  const pot = L.reduce((s,x) => s + x.inv, 0), banks = L.reduce((s,x) => s + x.banks, 0);
+  const rows = L.map(x => { const p = who(g, x.pid); return `
+    <div class="pl">
+      <div class="em">${esc(p.emoji)}</div>
+      <div class="who"><b>${esc(p.name)}</b><small>${rs(x.inv)} in</small></div>
+      <div class="bankctl">
+        <button class="small" data-act="minus" data-id="${x.pid}" aria-label="remove bank">−</button>
+        <span class="count">${x.banks}</span>
+        <button class="small plus" data-act="plus" data-id="${x.pid}">+ Bank</button>
+      </div>
+      <div class="cash"><input type="number" inputmode="numeric" placeholder="Chips at the end (₹)" data-cash="${x.pid}" value="${g.cashout[x.pid] ?? ''}"></div>
+    </div>`; }).join('');
+  const missing = db.players.filter(p => !g.players.includes(p.id));
+  return `<section class="card">
+    <div class="row"><h2 style="margin:0"><span class="live">● LIVE</span> ${niceDate(g.date)}</h2></div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><b>${rs(g.bank)}</b><span>per bank</span></div>
+      <div class="stat"><b>${banks}</b><span>banks taken</span></div>
+      <div class="stat"><b>${rs(pot)}</b><span>in the pot</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>🧾 The Damage</h2>
+    ${rows}
+    <div id="tally"></div>
+    ${missing.length ? `<hr><label style="margin-top:0">🚪 Late arrival?</label>
+      <div class="row"><select id="lateSel">${missing.map(p => `<option value="${p.id}">${esc(p.emoji)} ${esc(p.name)}</option>`).join('')}</select>
+      <button class="fit" data-act="late">Seat him</button></div>` : ''}
+    <button class="primary" data-act="settle">Settle up 🧮</button>
+    <div class="row" style="margin-top:10px">
+      <button class="small" data-act="newAnyway">+ Another game</button>
+      <button class="small danger" data-act="abandon">Abandon 🗑️</button>
+    </div>
+  </section>`;
+}
+function tallyHTML(g){
+  const L = nets(g), pot = L.reduce((s,x) => s + x.inv, 0);
+  const entered = L.filter(x => g.cashout[x.pid] !== undefined && g.cashout[x.pid] !== '');
+  if (!entered.length) return `<div class="tally">Enter everyone's final chips at the end. Pot to account for: <b>${rs(pot)}</b></div>`;
+  const counted = L.reduce((s,x) => s + x.cash, 0), diff = pot - counted;
+  if (entered.length < L.length) return `<div class="tally">Counted ${rs(counted)} of ${rs(pot)} · ${L.length - entered.length} player(s) still counting… 🧐</div>`;
+  if (Math.abs(diff) < 0.5) return `<div class="tally good">✅ Chips match the pot (${rs(pot)}). A miracle. Nobody cheated. Probably.</div>`;
+  return `<div class="tally bad">${diff > 0 ? `🕵️ ${rs(diff)} missing. Somebody check Pappy's pockets.` : `🖨️ ${rs(-diff)} extra chips appeared. Who's running a printing press?`}<br><small>Pot ${rs(pot)} · Counted ${rs(counted)}</small></div>`;
+}
+
+function renderResult(g){
+  if (!g) { ui.view = null; return ''; }
+  const L = nets(g).sort((a,b) => b.net - a.net);
+  const pot = L.reduce((s,x) => s + x.inv, 0), counted = L.reduce((s,x) => s + x.cash, 0);
+  const rows = L.map(x => { const p = who(g, x.pid); return `<tr><td>${esc(p.emoji)} ${esc(p.name)}</td><td>${x.banks}</td><td>${rs(x.cash)}</td><td class="${cls(x.net)}">${signed(x.net)}</td></tr>`; }).join('');
+  const aw = awards(g).map(([em, title, pid, line]) => `<div class="award"><span class="big">${em}</span><div><b>${title}: ${esc(who(g,pid).name)}</b><br><small>${line}</small></div></div>`).join('');
+  const pays = settlements(L).map(s => `<div class="pay"><span>${esc(who(g,s.from).emoji)} ${esc(who(g,s.from).name)} → ${esc(who(g,s.to).emoji)} ${esc(who(g,s.to).name)}</span><b>${rs(s.amt)}</b></div>`).join('');
+  return `<section class="card">
+    <button class="small" data-act="back">← Back</button>
+    <h2 style="margin-top:12px">📜 ${niceDate(g.date)}</h2>
+    <small>${rs(g.bank)} per bank · ${L.reduce((s,x) => s + x.banks, 0)} banks · pot ${rs(pot)}</small>
+    ${Math.abs(pot - counted) >= 0.5 ? `<div class="tally bad">⚠️ Chips were off by ${rs(pot - counted)} at settlement. The mystery remains unsolved.</div>` : ''}
+    <table style="margin-top:12px"><tr><th>Player</th><th>Banks</th><th>Cash-out</th><th>Net</th></tr>${rows}</table>
+  </section>
+  ${aw ? `<section class="card"><h2>🏅 Tonight's Awards</h2>${aw}</section>` : ''}
+  <section class="card"><h2>💸 Who Pays Whom</h2>${pays || '<div class="muted">Nobody owes anybody. Suspicious.</div>'}
+    <button class="primary" data-act="share" data-id="${g.id}">Send to the WhatsApp group 📤</button>
+  </section>
+  <section class="card row">
+    <button data-act="reopen" data-id="${g.id}">✏️ Reopen</button>
+    <button class="danger" data-act="del" data-id="${g.id}">🗑️ Erase evidence</button>
+  </section>`;
+}
+
+function renderHistory(){
+  const gs = [...db.games].sort((a,b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  if (!gs.length) return `<div class="empty"><div class="em">🕵️</div><p>No crimes on record.<br>Suspiciously clean. Start a game on the Tonight tab.</p></div>`;
+  return `<h2 style="margin:10px 2px">📜 The Crime Log</h2>` + gs.map(g => {
+    const L = nets(g), top = [...L].sort((a,b) => b.net - a.net)[0];
+    const pot = L.reduce((s,x) => s + x.inv, 0);
+    const right = g.status === 'live' ? '<span class="live">● LIVE</span>'
+      : top && top.net > 0 ? `<span>🦈 ${esc(who(g, top.pid).name)} <span class="pos">${signed(top.net)}</span></span>` : '';
+    return `<div class="hist" data-act="open" data-id="${g.id}">
+      <div><b>${niceDate(g.date)}</b><br><small>${g.players.length} players · ${rs(g.bank)}/bank · pot ${rs(pot)}</small></div>
+      <div style="text-align:right;font-size:13px">${right}</div></div>`;
+  }).join('');
+}
+
+function renderBoard(){
+  const done = db.games.filter(g => g.status === 'settled');
+  if (!done.length) return `<div class="empty"><div class="em">🏆</div><p>No settled games yet.<br>Everyone is technically undefeated. Enjoy it while it lasts.</p></div>`;
+  const agg = {};
+  let bestNight = null, worstNight = null;
+  done.forEach(g => nets(g).forEach(x => {
+    const a = agg[x.pid] || (agg[x.pid] = {pid: x.pid, p: who(g, x.pid), net: 0, banks: 0, nights: 0, wins: 0, losses: 0});
+    a.net += x.net; a.banks += x.banks; a.nights++; if (x.net > 0) a.wins++; if (x.net < 0) a.losses++;
+    if (!bestNight || x.net > bestNight.net) bestNight = {...x, g};
+    if (!worstNight || x.net < worstNight.net) worstNight = {...x, g};
+  }));
+  const list = Object.values(agg).sort((a,b) => b.net - a.net);
+  const rows = list.map((a, i) => {
+    const badge = i === 0 ? '👑' : i === list.length - 1 && list.length > 1 ? '🪦' : '';
+    return `<tr><td><span class="rank">${i + 1}</span> ${esc(a.p.emoji)} ${esc(a.p.name)} ${badge}</td><td>${a.nights}</td><td>${a.banks}</td><td class="${cls(a.net)}">${signed(a.net)}</td></tr>`;
+  }).join('');
+  const atm = [...list].sort((a,b) => b.banks - a.banks)[0];
+  const regular = [...list].sort((a,b) => b.nights - a.nights)[0];
+  const donor = [...list].sort((a,b) => b.losses - a.losses || a.net - b.net)[0];
+  const card = (em, title, name, line) => `<div class="award"><span class="big">${em}</span><div><b>${title}: ${esc(name)}</b><br><small>${line}</small></div></div>`;
+  return `<section class="card"><h2>🏆 All-Time Standings</h2>
+    <small>${done.length} settled game${done.length > 1 ? 's' : ''}. 👑 = Pune's finest. 🪦 = Chief Sponsor of the group.</small>
+    <table style="margin-top:10px"><tr><th>Player</th><th>Nights</th><th>Banks</th><th>Net</th></tr>${rows}</table></section>
+  <section class="card"><h2>🎖️ Hall of Fame &amp; Shame</h2>
+    ${card('🏧','Human ATM', atm.p.name, atm.banks + ' banks all-time. Single-handedly keeps the game alive.')}
+    ${bestNight && bestNight.net > 0 ? card('🚀','Best Night Ever', who(bestNight.g, bestNight.pid).name, signed(bestNight.net) + ' on ' + niceDate(bestNight.g.date) + '. Still talks about it.') : ''}
+    ${worstNight && worstNight.net < 0 ? card('💀','Darkest Night', who(worstNight.g, worstNight.pid).name, signed(worstNight.net) + ' on ' + niceDate(worstNight.g.date) + '. We don\'t talk about it.') : ''}
+    ${donor.losses ? card('🎗️','Most Loyal Donor', donor.p.name, 'Lost ' + donor.losses + ' night' + (donor.losses > 1 ? 's' : '') + '. Charity begins at the poker table.') : ''}
+    ${card('📅','Perfect Attendance', regular.p.name, regular.nights + (regular.nights === 1 ? ' night' : ' nights') + '. Has never once said "not tonight, guys."')}
+  </section>`;
+}
+
+function renderGang(){
+  const rows = db.players.map(p => `<div class="pl">
+      <div class="em">${esc(p.emoji)}</div>
+      <div class="who"><b>${esc(p.name)}</b><small>${esc(p.nick || 'no nickname yet (give him one)')}</small></div>
+      <div class="bankctl"><button class="small" data-act="editP" data-id="${p.id}">✏️</button><button class="small danger" data-act="delP" data-id="${p.id}">✕</button></div>
+    </div>`).join('');
+  const e = ui.editing ? playerById(ui.editing) : null;
+  return `<section class="card"><h2>🕴️ The Gang</h2>${rows || '<div class="muted">Nobody here. Lonely.</div>'}</section>
+  <section class="card"><h2>${e ? '✏️ Edit ' + esc(e.name) : '➕ Recruit a new victim'}</h2>
+    <label>Name</label><input id="pName" maxlength="20" placeholder="e.g. Bunty" value="${e ? esc(e.name) : ''}">
+    <label>Nickname <span class="muted">(optional, but encouraged)</span></label><input id="pNick" maxlength="24" placeholder="e.g. The Bluffinator" value="${e ? esc(e.nick || '') : ''}">
+    <label>Spirit animal</label>
+    <div class="chips" id="emojiPick">${EMOJIS.map(x => `<button class="${(e ? e.emoji : ui.emo || '😎') === x ? 'on' : ''}" data-act="emo" data-v="${x}" style="min-width:44px;flex:0 0 auto;font-size:20px">${x}</button>`).join('')}</div>
+    <button class="primary" data-act="saveP">${e ? 'Save changes' : 'Add to the gang'}</button>
+    ${e ? '<button style="width:100%;margin-top:8px" data-act="cancelEdit">Cancel</button>' : ''}
+  </section>
+  <section class="card"><h2>🗄️ Backup</h2>
+    <small>Everything lives only on this phone. Clear Chrome's data or lose the phone and the evidence is gone. Export a backup once in a while.</small>
+    <div class="row" style="margin-top:12px"><button data-act="export">⬇️ Export</button><button data-act="import">⬆️ Import</button></div>
+    <button class="danger" style="width:100%;margin-top:10px" data-act="wipe">☢️ Wipe everything</button>
+  </section>
+  <p class="muted" style="text-align:center">Works fully offline. No servers, no login, no witnesses.</p>`;
+}
+
+/* ---------- Actions ---------- */
+function game(id){ return db.games.find(g => g.id === id); }
+const actions = {
+  today(){ ui.form.date = todayIST(); render(); },
+  bankq(b){ ui.form.bank = +b.dataset.v; render(); },
+  toggle(b){ const s = ui.form.sel, id = b.dataset.id; s.has(id) ? s.delete(id) : s.add(id); render(); },
+  selall(){ db.players.forEach(p => ui.form.sel.add(p.id)); render(); toast('Full house! Nobody had a "family function" tonight. 🎉'); },
+  selnone(){ ui.form.sel.clear(); render(); },
+  goGang(){ ui.tab = 'gang'; render(); },
+  backLive(){ ui.newGame = false; render(); },
+  newAnyway(){ ui.newGame = true; ui.form = newForm(); render(); },
+  start(){
+    const f = ui.form, bank = Math.round(+f.bank);
+    const ids = db.players.map(p => p.id).filter(id => f.sel.has(id));
+    if (ids.length < 2) return toast(pick(LONELY));
+    if (!(bank > 0)) return toast('Bank value of ₹0? This isn\'t a charity. Well… not officially.');
+    if (!f.date) return toast('Pick a date. Alibis need dates.');
+    const names = {}; ids.forEach(id => { const p = playerById(id); names[id] = {name: p.name, emoji: p.emoji}; });
+    const g = { id: uid(), date: f.date, bank, players: ids, names, banks: {}, cashout: {}, status: 'live', createdAt: Date.now() };
+    ids.forEach(id => g.banks[id] = 1);
+    db.games.push(g); save(); ui.newGame = false; ui.form = null; render();
+    toast(pick(START)); rain(['🃏','♠️','♥️','♦️','♣️']);
+  },
+  plus(b){
+    const g = liveGame(), id = b.dataset.id; g.banks[id] = (g.banks[id] || 0) + 1; save(); render(); buzz(40);
+    const c = g.banks[id], n = who(g, id).name;
+    toast((c >= 4 ? pick(REBUY_BIG) : pick(REBUY)).replace(/\{n\}/g, n).replace(/\{c\}/g, c));
+    if (c >= 5) rain(['💸','🏧','😭','💸']);
+  },
+  minus(b){
+    const g = liveGame(), id = b.dataset.id;
+    if ((g.banks[id] || 0) <= 1) return toast('Can\'t go below 1 bank. You have to pay to play, kanjoos. 🪙');
+    g.banks[id]--; save(); render(); toast(pick(UNDO));
+  },
+  late(){
+    const g = liveGame(), id = $('#lateSel').value, p = playerById(id);
+    g.players.push(id); g.names[id] = {name: p.name, emoji: p.emoji}; g.banks[id] = 1; save(); render();
+    toast(`${p.name} arrives fashionably late. Traffic in Pune, obviously. 🚗`);
+  },
+  settle(){
+    const g = liveGame(), L = nets(g);
+    const blank = L.filter(x => g.cashout[x.pid] === undefined || g.cashout[x.pid] === '');
+    if (blank.length) return toast(`Enter final chips for ${blank.map(x => who(g, x.pid).name).join(', ')}. Even 0. Especially 0.`);
+    const pot = L.reduce((s,x) => s + x.inv, 0), counted = L.reduce((s,x) => s + x.cash, 0);
+    if (Math.abs(pot - counted) >= 0.5 && !confirm(`Chips are off by ${rs(pot - counted)} (pot ${rs(pot)}, counted ${rs(counted)}).\n\nSomeone's pockets are heavier. Settle anyway?`)) return;
+    g.status = 'settled'; g.settledAt = Date.now(); save();
+    ui.view = g.id; render(); rain(); buzz([60, 40, 60]);
+    toast('Game settled! Pay up, no EMIs allowed. 💳');
+  },
+  abandon(){
+    if (!confirm('Abandon this game? It will vanish like Rayo\'s chip stack.')) return;
+    const g = liveGame(); db.games = db.games.filter(x => x.id !== g.id); save(); ui.form = null; render(); toast('Game abandoned. We were never here. 🕶️');
+  },
+  open(b){ const g = game(b.dataset.id); if (g.status === 'live') { ui.tab = 'tonight'; ui.newGame = false; } else ui.view = g.id; render(); },
+  back(){ ui.view = null; render(); },
+  reopen(b){
+    db.games.forEach(g => { if (g.status === 'live') { g.status = 'settled'; g.settledAt = g.settledAt || Date.now(); } });
+    const g = game(b.dataset.id); g.status = 'live'; save(); ui.view = null; ui.tab = 'tonight'; ui.newGame = false; render();
+    toast('Game reopened. The recount begins. 🔍');
+  },
+  del(b){
+    if (!confirm('Erase this game forever? No take-backs.')) return;
+    db.games = db.games.filter(g => g.id !== b.dataset.id); save(); ui.view = null; render(); toast('Evidence destroyed. 🔥');
+  },
+  share(b){
+    const g = game(b.dataset.id), L = nets(g).sort((a,b) => b.net - a.net);
+    const lines = [`🃏 *Banks & Bad Decisions* — ${niceDate(g.date)}`, `${rs(g.bank)}/bank · ${L.reduce((s,x) => s + x.banks, 0)} banks`, ''];
+    L.forEach(x => lines.push(`${who(g, x.pid).emoji} ${who(g, x.pid).name}: ${signed(x.net)} (${x.banks} bank${x.banks > 1 ? 's' : ''})`));
+    const aw = awards(g); if (aw.length) { lines.push(''); aw.forEach(([em, t, pid]) => lines.push(`${em} ${t}: ${who(g, pid).name}`)); }
+    const pays = settlements(L); if (pays.length) { lines.push('', '*Settle up:*'); pays.forEach(s => lines.push(`${who(g, s.from).name} → ${who(g, s.to).name}: ${rs(s.amt)}`)); }
+    lines.push('', '_Official ruling. No appeals. No EMIs._');
+    const text = lines.join('\n');
+    if (navigator.share) navigator.share({ text }).catch(() => {});
+    else location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  },
+  emo(b){ ui.emo = b.dataset.v; document.querySelectorAll('#emojiPick button').forEach(x => x.classList.toggle('on', x === b)); },
+  editP(b){ ui.editing = b.dataset.id; ui.emo = playerById(b.dataset.id).emoji; render(); },
+  cancelEdit(){ ui.editing = null; ui.emo = null; render(); },
+  saveP(){
+    const name = $('#pName').value.trim(), nick = $('#pNick').value.trim();
+    if (!name) return toast('A player with no name? Is he in witness protection?');
+    if (ui.editing) {
+      const p = playerById(ui.editing); Object.assign(p, {name, nick, emoji: ui.emo || p.emoji});
+      toast(`${name} has been updated. Identity crisis resolved.`);
+    } else {
+      if (db.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(`There's already a ${name}. One is enough, trust us.`);
+      let id = slug(name); while (playerById(id)) id += '_' + Math.floor(Math.random() * 9);
+      db.players.push({id, name, nick, emoji: ui.emo || '😎'});
+      toast(`Welcome ${name}! Your wallet has been notified. 💸`);
+    }
+    save(); ui.editing = null; ui.emo = null; render();
+  },
+  delP(b){
+    const p = playerById(b.dataset.id);
+    if (!confirm(`Kick ${p.name} out of the gang? Old games will still remember him.`)) return;
+    db.players = db.players.filter(x => x.id !== p.id); save(); render(); toast(`${p.name} has been voted off the island. 🏝️`);
+  },
+  export(){
+    const blob = new Blob([JSON.stringify(db, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `poker-banks-backup-${todayIST()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    toast('Backup saved to Downloads. Hide it from the wife. 📁');
+  },
+  import(){ $('#importFile').click(); },
+  wipe(){
+    if (!confirm('Wipe ALL games and players?')) return;
+    if (!confirm('Seriously? Every crime, every bank, every bad decision? Gone?')) return;
+    db = fresh(); save(); ui.form = null; render(); toast('Clean slate. Like none of it ever happened. 😇');
+  }
+};
+
+/* ---------- Wiring ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) { ui.tab = t.dataset.tab; ui.view = null; ui.editing = null; render(); return; }
+  const b = e.target.closest('[data-act]');
+  if (b && actions[b.dataset.act]) actions[b.dataset.act](b);
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'fDate') ui.form.date = el.value;
+  if (el.id === 'fBank') { ui.form.bank = el.value; document.querySelectorAll('.chips button[data-act=bankq]').forEach(x => x.classList.toggle('on', +x.dataset.v === +el.value)); }
+  if (el.dataset.cash) {
+    const g = liveGame(); if (!g) return;
+    if (el.value === '') delete g.cashout[el.dataset.cash]; else g.cashout[el.dataset.cash] = Math.max(0, Number(el.value));
+    save(); const t = $('#tally'); if (t) t.innerHTML = tallyHTML(g);
+  }
+});
+document.addEventListener('change', e => { if (e.target.id === 'fDate') render(); if (e.target.id === 'fBank') render(); });
+$('#importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(txt => {
+    const d = JSON.parse(txt);
+    if (!Array.isArray(d.players) || !Array.isArray(d.games)) throw new Error('bad');
+    if (!confirm(`Import ${d.games.length} games and ${d.players.length} players? This replaces what's on this phone.`)) return;
+    db = d; save(); ui.form = null; render(); toast('Backup restored. The evidence is back. 🗃️');
+  }).catch(() => toast('That file is not a backup. Nice try.')).finally(() => { e.target.value = ''; });
+});
+// Keep "today" honest if the app stays open past midnight IST
+let lastDay = todayIST();
+setInterval(() => { const d = todayIST(); if (d !== lastDay) { if (ui.form && ui.form.date === lastDay) { ui.form.date = d; if (ui.tab === 'tonight' && !ui.view) render(); } lastDay = d; } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.form && !ui.view && ui.tab === 'tonight' && !liveGame()) { ui.form.date = todayIST(); render(); } });
+
+// Install button (Android Chrome)
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#installBtn').style.display = 'block'; });
+$('#installBtn').addEventListener('click', () => { if (!deferredPrompt) return; deferredPrompt.prompt(); deferredPrompt = null; $('#installBtn').style.display = 'none'; });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+$('#tagline').textContent = pick(TAGLINES);
+render();
+</script>
+</body>
+</html>
